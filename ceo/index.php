@@ -12,7 +12,6 @@ $profile = [
     'person' => [
         'fullName' => 'Paul-Alex BRAUD',
         'jobTitle' => 'CEO / BANAMUR INDUSTRIES & TECHNOLOGIES',
-        'photoUrl' => 'assets/img/img_boss.jpeg',
         'city' => 'Abidjan',
         'country' => 'CI',
         'tagline' => 'Bâtiment | Génie Civil | Génie Industriel | Charpente métallique | Tuyauterie | Chaudronnerie | Travaux neufs et de rénovation',
@@ -62,6 +61,11 @@ function normalize_phone_for_tel(string $phone): string
     return preg_replace('/[^0-9+]/', '', $phone) ?? $phone;
 }
 
+function vcard_escape(string $value): string
+{
+    return str_replace(["\\", ";", ",", "\r\n", "\r", "\n"], ["\\\\", "\\;", "\\,", "\\n", "\\n", "\\n"], $value);
+}
+
 function build_vcard(array $profile): string
 {
     $fullName = (string)($profile['person']['fullName'] ?? '');
@@ -77,27 +81,29 @@ function build_vcard(array $profile): string
     $lines = [
         'BEGIN:VCARD',
         'VERSION:3.0',
-        'FN:' . $fullName,
+        'FN:' . vcard_escape($fullName),
     ];
 
     if ($company !== '') {
-        $lines[] = 'ORG:' . $company;
+        $lines[] = 'ORG:' . vcard_escape($company);
     }
     if ($jobTitle !== '') {
-        $lines[] = 'TITLE:' . $jobTitle;
+        $lines[] = 'TITLE:' . vcard_escape($jobTitle);
     }
     if ($phone !== '') {
         $lines[] = 'TEL;TYPE=CELL:' . $phone;
     }
     if ($email !== '') {
-        $lines[] = 'EMAIL;TYPE=INTERNET:' . $email;
+        $lines[] = 'EMAIL;TYPE=INTERNET:' . vcard_escape($email);
     }
     if ($website !== '') {
-        $lines[] = 'URL:' . $website;
+        $lines[] = 'URL:' . vcard_escape($website);
     }
     if ($city !== '' || $country !== '') {
         // ADR format: PO Box;Extended;Street;City;Region;PostalCode;Country
-        $lines[] = 'ADR;TYPE=WORK:;;;' . $city . ';;;' . $country;
+        $street = (string)($profile['company']['address']['street'] ?? '');
+        $zip = (string)($profile['company']['address']['zip'] ?? '');
+        $lines[] = 'ADR;TYPE=WORK:;;' . vcard_escape($street) . ';' . vcard_escape($city) . ';;' . vcard_escape($zip) . ';' . vcard_escape($country);
     }
 
     $lines[] = 'END:VCARD';
@@ -116,6 +122,7 @@ if ($download === 'vcard') {
     $vcard = build_vcard($profile);
     header('Content-Type: text/vcard; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $filenameSafe . '.vcf"');
+    header('Content-Length: ' . strlen($vcard));
     header('X-Content-Type-Options: nosniff');
     echo $vcard;
     exit;
@@ -138,7 +145,7 @@ $structuredData = [
             '@type' => 'Person',
             'name' => (string)($person['fullName'] ?? ''),
             'jobTitle' => (string)($person['jobTitle'] ?? ''),
-            'image' => (string)($person['photoUrl'] ?? ''),
+            'image' => (string)($company['logoUrl'] ?? ''),
             'email' => (string)($person['email'] ?? ''),
             'telephone' => $tel,
             'url' => (string)($person['website'] ?? ''),
@@ -177,7 +184,7 @@ $structuredData = [
     <meta property="og:title" content="<?= e($pageTitle) ?>">
     <meta property="og:description" content="<?= e($pageDesc) ?>">
     <meta property="og:type" content="profile">
-    <meta property="og:image" content="<?= e((string)($person['photoUrl'] ?? '')) ?>">
+    <meta property="og:image" content="<?= e((string)($company['logoUrl'] ?? '')) ?>">
 
     <script type="application/ld+json">
         <?= json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>
@@ -185,13 +192,11 @@ $structuredData = [
 
     <style>
         :root {
-            --bg: #0b1220;
-            --card: #111a2e;
-            --muted: #94a3b8;
-            --text: #e5e7eb;
-            --accent: #60a5fa;
-            --accent-2: #34d399;
-            --stroke: rgba(148, 163, 184, 0.18);
+            --yellow: #ffcc20;
+            --black: #000000;
+            --white: #ffffff;
+            --muted: #4d4d4d;
+            --stroke: #dedede;
         }
 
         * {
@@ -201,10 +206,9 @@ $structuredData = [
         body {
             margin: 0;
             font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Liberation Sans", sans-serif;
-            background: radial-gradient(1100px 800px at 20% 5%, rgba(96, 165, 250, 0.16), transparent 60%),
-                radial-gradient(900px 700px at 80% 0%, rgba(52, 211, 153, 0.12), transparent 55%),
-                var(--bg);
-            color: var(--text);
+            background: linear-gradient(135deg, var(--yellow) 0 22%, var(--white) 22% 78%, var(--black) 78%);
+            background-attachment: fixed;
+            color: var(--black);
             line-height: 1.45;
         }
 
@@ -213,37 +217,17 @@ $structuredData = [
         }
 
         .wrap {
-            max-width: 980px;
+            max-width: 1040px;
             margin: 0 auto;
             padding: 24px 16px 64px;
         }
 
         .topbar {
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-end;
             align-items: center;
             gap: 12px;
             margin-bottom: 16px;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            text-decoration: none;
-        }
-
-        .brand img {
-            width: 28px;
-            height: 28px;
-            border-radius: 8px;
-            border: 1px solid var(--stroke);
-            background: rgba(255, 255, 255, 0.06);
-        }
-
-        .brand span {
-            font-weight: 650;
-            letter-spacing: 0.2px;
         }
 
         .grid {
@@ -259,53 +243,54 @@ $structuredData = [
         }
 
         .card {
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03));
+            background: var(--white);
             border: 1px solid var(--stroke);
-            border-radius: 18px;
-            padding: 18px;
-            backdrop-filter: blur(10px);
+            border-radius: 22px;
+            padding: 22px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, .15);
         }
 
         .hero {
             display: grid;
-            grid-template-columns: 92px 1fr;
-            gap: 14px;
+            grid-template-columns: 150px 1fr;
+            gap: 22px;
             align-items: center;
         }
 
         .avatar {
-            width: 92px;
-            height: 92px;
-            border-radius: 22px;
-            border: 1px solid var(--stroke);
+            width: 150px;
+            height: 150px;
+            border-radius: 18px;
+            border: 3px solid var(--yellow);
             overflow: hidden;
-            padding: 6px;
-            background: rgba(255, 255, 255, 0.06);
+            padding: 10px;
+            background: var(--white);
         }
 
         .avatar img {
             width: 100%;
             height: 100%;
             object-fit: contain;
-            border-radius: 16px;
+            border-radius: 10px;
             display: block;
         }
 
         h1 {
             margin: 0;
-            font-size: 22px;
+            font-size: clamp(25px, 4vw, 34px);
             letter-spacing: 0.2px;
         }
 
         .subtitle {
             margin-top: 4px;
-            color: var(--muted);
+            color: var(--black);
             font-size: 14px;
+            font-weight: 700;
         }
 
         .tagline {
             margin-top: 10px;
-            color: rgba(229, 231, 235, 0.92);
+            color: var(--muted);
             font-size: 15px;
         }
 
@@ -318,11 +303,12 @@ $structuredData = [
 
         .chip {
             border: 1px solid var(--stroke);
-            background: rgba(255, 255, 255, 0.04);
+            background: var(--yellow);
             padding: 6px 10px;
             border-radius: 999px;
             font-size: 12px;
-            color: var(--muted);
+            color: var(--black);
+            font-weight: 700;
         }
 
         .actions {
@@ -348,23 +334,26 @@ $structuredData = [
             border-radius: 12px;
             text-decoration: none;
             border: 1px solid var(--stroke);
-            background: rgba(255, 255, 255, 0.06);
-            color: var(--text);
+            background: var(--white);
+            color: var(--black);
             font-weight: 650;
+            transition: transform .18s ease, background .18s ease;
         }
 
         .btn:hover {
-            border-color: rgba(96, 165, 250, 0.6);
+            border-color: var(--black);
+            transform: translateY(-1px);
         }
 
         .btn.primary {
-            border-color: rgba(96, 165, 250, 0.8);
-            background: linear-gradient(180deg, rgba(96, 165, 250, 0.30), rgba(96, 165, 250, 0.12));
+            border-color: var(--yellow);
+            background: var(--yellow);
         }
 
         .btn.secondary {
-            border-color: rgba(52, 211, 153, 0.85);
-            background: linear-gradient(180deg, rgba(52, 211, 153, 0.22), rgba(52, 211, 153, 0.10));
+            border-color: var(--black);
+            background: var(--black);
+            color: var(--white);
         }
 
         .sectionTitle {
@@ -380,7 +369,7 @@ $structuredData = [
             font-size: 14px;
             text-transform: uppercase;
             letter-spacing: 0.12em;
-            color: rgba(229, 231, 235, 0.88);
+            color: var(--black);
         }
 
         .sectionTitle small {
@@ -394,7 +383,7 @@ $structuredData = [
 
         .item {
             border: 1px solid var(--stroke);
-            background: rgba(255, 255, 255, 0.04);
+            background: #fffdf5;
             border-radius: 14px;
             padding: 12px;
         }
@@ -425,7 +414,7 @@ $structuredData = [
 
         .linkBox {
             border: 1px solid var(--stroke);
-            background: rgba(255, 255, 255, 0.04);
+            background: var(--yellow);
             border-radius: 14px;
             padding: 12px;
             text-decoration: none;
@@ -446,24 +435,37 @@ $structuredData = [
             color: var(--muted);
             font-size: 12px;
         }
+
+        .vcardButton {
+            width: auto;
+            background: var(--black);
+            border-color: var(--black);
+            color: var(--white);
+            padding-inline: 18px;
+        }
+
+        @media (max-width: 560px) {
+            .wrap { padding: 16px 12px 40px; }
+            .hero { grid-template-columns: 1fr; text-align: center; }
+            .avatar { width: 170px; height: 130px; margin: 0 auto; }
+            .chips { justify-content: center; }
+            .topbar { justify-content: stretch; }
+            .vcardButton { width: 100%; }
+        }
     </style>
 </head>
 
 <body>
     <div class="wrap">
         <div class="topbar">
-            <a class="brand" href="<?= e((string)($company['website'] ?? '#')) ?>" target="_blank" rel="noopener noreferrer">
-                <img src="<?= e((string)($company['logoUrl'] ?? '')) ?>" alt="Logo">
-                <span><?= e((string)($company['name'] ?? 'Entreprise')) ?></span>
-            </a>
-            <a class="btn" href="?download=vcard">Télécharger la vCard</a>
+            <a class="btn vcardButton" href="?download=vcard" download="Paul-Alex-BRAUD.vcf">Ajouter à mes contacts</a>
         </div>
 
         <div class="grid">
             <div class="card">
                 <div class="hero">
                     <div class="avatar">
-                        <img src="<?= e((string)($person['photoUrl'] ?? '')) ?>" alt="Photo de profil">
+                        <img src="<?= e((string)($company['logoUrl'] ?? '')) ?>" alt="Logo <?= e((string)($company['name'] ?? 'BANAMUR')) ?>">
                     </div>
                     <div>
                         <h1><?= e((string)($person['fullName'] ?? '')) ?></h1>
