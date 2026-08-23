@@ -12,6 +12,7 @@ $profile = [
     'person' => [
         'fullName' => 'Paul-Alex BRAUD',
         'jobTitle' => 'CEO / BANAMUR INDUSTRIES & TECHNOLOGIES',
+        'imageUrl' => 'assets/img/photo_dg.jpeg',
         'city' => 'Abidjan',
         'country' => 'CI',
         'tagline' => 'Bâtiment | Génie Civil | Génie Industriel | Charpente métallique | Tuyauterie | Chaudronnerie | Travaux neufs et de rénovation',
@@ -145,7 +146,7 @@ $structuredData = [
             '@type' => 'Person',
             'name' => (string)($person['fullName'] ?? ''),
             'jobTitle' => (string)($person['jobTitle'] ?? ''),
-            'image' => (string)($company['logoUrl'] ?? ''),
+            'image' => (string)($person['imageUrl'] ?? ''),
             'email' => (string)($person['email'] ?? ''),
             'telephone' => $tel,
             'url' => (string)($person['website'] ?? ''),
@@ -184,7 +185,7 @@ $structuredData = [
     <meta property="og:title" content="<?= e($pageTitle) ?>">
     <meta property="og:description" content="<?= e($pageDesc) ?>">
     <meta property="og:type" content="profile">
-    <meta property="og:image" content="<?= e((string)($company['logoUrl'] ?? '')) ?>">
+    <meta property="og:image" content="<?= e((string)($person['imageUrl'] ?? '')) ?>">
 
     <script type="application/ld+json">
         <?= json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>
@@ -250,29 +251,80 @@ $structuredData = [
             box-shadow: 0 18px 45px rgba(0, 0, 0, .15);
         }
 
+        .profileCard {
+            padding: 0;
+            overflow: hidden;
+        }
+
         .hero {
             display: grid;
-            grid-template-columns: 150px 1fr;
-            gap: 22px;
-            align-items: center;
+            grid-template-columns: minmax(190px, .82fr) 1.18fr;
+            min-height: 430px;
         }
 
-        .avatar {
-            width: 150px;
-            height: 150px;
-            border-radius: 18px;
-            border: 3px solid var(--yellow);
+        .portrait {
+            position: relative;
             overflow: hidden;
-            padding: 10px;
-            background: var(--white);
+            background: #171717;
         }
 
-        .avatar img {
+        .portrait::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 0;
+            height: 36%;
+            background: linear-gradient(transparent, rgba(0, 0, 0, .5));
+            pointer-events: none;
+        }
+
+        .portrait>img {
             width: 100%;
             height: 100%;
-            object-fit: contain;
-            border-radius: 10px;
+            object-fit: cover;
+            object-position: center 38%;
             display: block;
+        }
+
+        .portraitLabel {
+            position: absolute;
+            z-index: 1;
+            left: 16px;
+            bottom: 16px;
+            padding: 7px 10px;
+            border-left: 3px solid var(--yellow);
+            color: var(--white);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .11em;
+            text-transform: uppercase;
+        }
+
+        .profileContent {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 28px 24px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .brand img {
+            width: 62px;
+            height: 48px;
+            object-fit: contain;
+        }
+
+        .brand::after {
+            content: "";
+            width: 42px;
+            height: 4px;
+            border-radius: 10px;
+            background: var(--yellow);
         }
 
         h1 {
@@ -316,6 +368,10 @@ $structuredData = [
             grid-template-columns: 1fr 1fr;
             gap: 10px;
             margin-top: 14px;
+        }
+
+        .profileContent .actions {
+            margin-top: 20px;
         }
 
         @media (max-width: 420px) {
@@ -445,12 +501,47 @@ $structuredData = [
         }
 
         @media (max-width: 560px) {
-            .wrap { padding: 16px 12px 40px; }
-            .hero { grid-template-columns: 1fr; text-align: center; }
-            .avatar { width: 170px; height: 130px; margin: 0 auto; }
-            .chips { justify-content: center; }
-            .topbar { justify-content: stretch; }
-            .vcardButton { width: 100%; }
+            .wrap {
+                padding: 16px 12px 40px;
+            }
+
+            .hero {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+
+            .portrait {
+                height: min(112vw, 500px);
+            }
+
+            .portrait>img {
+                object-position: center 35%;
+            }
+
+            .portraitLabel {
+                left: 14px;
+                bottom: 14px;
+            }
+
+            .profileContent {
+                padding: 24px 18px;
+            }
+
+            .brand {
+                justify-content: center;
+            }
+
+            .chips {
+                justify-content: center;
+            }
+
+            .topbar {
+                justify-content: stretch;
+            }
+
+            .vcardButton {
+                width: 100%;
+            }
         }
     </style>
 </head>
@@ -462,12 +553,16 @@ $structuredData = [
         </div>
 
         <div class="grid">
-            <div class="card">
+            <div class="card profileCard">
                 <div class="hero">
-                    <div class="avatar">
-                        <img src="<?= e((string)($company['logoUrl'] ?? '')) ?>" alt="Logo <?= e((string)($company['name'] ?? 'BANAMUR')) ?>">
+                    <div class="portrait">
+                        <img src="<?= e((string)($person['imageUrl'] ?? '')) ?>" alt="Portrait de <?= e((string)($person['fullName'] ?? '')) ?>, Directeur Général de BANAMUR" width="720" height="1080">
+                        <span class="portraitLabel">Directeur Général</span>
                     </div>
-                    <div>
+                    <div class="profileContent">
+                        <div class="brand">
+                            <img src="<?= e((string)($company['logoUrl'] ?? '')) ?>" alt="Logo <?= e((string)($company['name'] ?? 'BANAMUR')) ?>">
+                        </div>
                         <h1><?= e((string)($person['fullName'] ?? '')) ?></h1>
                         <div class="subtitle">
                             <?= e((string)($person['jobTitle'] ?? '')) ?>
@@ -488,33 +583,31 @@ $structuredData = [
                                 <div class="chip"><?= e((string)$company['address']['city']) ?></div>
                             <?php endif; ?>
                         </div>
+                        <div class="actions">
+                            <?php if (!empty($cta['primaryUrl'])): ?>
+                                <a class="btn primary" href="<?= e((string)$cta['primaryUrl']) ?>" target="_blank" rel="noopener noreferrer">
+                                    <?= e((string)($cta['primaryLabel'] ?? 'Action')) ?>
+                                </a>
+                            <?php endif; ?>
+
+                            <?php if (!empty($tel)): ?>
+                                <a class="btn" href="tel:<?= e($tel) ?>">Appeler</a>
+                            <?php endif; ?>
+
+                            <?php if (!empty($person['email'])): ?>
+                                <a class="btn" href="mailto:<?= e((string)$person['email']) ?>">Email</a>
+                            <?php endif; ?>
+
+                            <?php if (!empty($wa)): ?>
+                                <a class="btn" href="https://wa.me/<?= e(ltrim($wa, '+')) ?>" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                            <?php endif; ?>
+                        </div>
+
+                        <p class="footerNote">
+                            <!-- Astuce carte de visite: le QR code pointe vers cette page, et le bouton “vCard” permet d’ajouter le contact en 1 clic. -->
+                        </p>
                     </div>
                 </div>
-
-                <div class="actions">
-                    <?php if (!empty($cta['primaryUrl'])): ?>
-                        <a class="btn primary" href="<?= e((string)$cta['primaryUrl']) ?>" target="_blank" rel="noopener noreferrer">
-                            <?= e((string)($cta['primaryLabel'] ?? 'Action')) ?>
-                        </a>
-                    <?php endif; ?>
-
-                    <?php if (!empty($tel)): ?>
-                        <a class="btn" href="tel:<?= e($tel) ?>">Appeler</a>
-                    <?php endif; ?>
-
-                    <?php if (!empty($person['email'])): ?>
-                        <a class="btn" href="mailto:<?= e((string)$person['email']) ?>">Email</a>
-                    <?php endif; ?>
-
-                    <?php if (!empty($wa)): ?>
-                        <a class="btn" href="https://wa.me/<?= e(ltrim($wa, '+')) ?>" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-                    <?php endif; ?>
-
-                </div>
-
-                <p class="footerNote">
-                    <!-- Astuce carte de visite: le QR code pointe vers cette page, et le bouton “vCard” permet d’ajouter le contact en 1 clic. -->
-                </p>
             </div>
 
             <div class="card">
@@ -540,7 +633,7 @@ $structuredData = [
 
                 <div class="sectionTitle" style="margin-top: 14px;">
                     <h2>Services</h2>
-                    <small>Ce que je propose</small>
+                    <small>Ce que nous proposons</small>
                 </div>
                 <div class="list">
                     <?php foreach (($company['services'] ?? []) as $service): ?>
