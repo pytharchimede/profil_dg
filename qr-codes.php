@@ -52,6 +52,10 @@ function e(string $value): string
         .card { padding:22px; border:1px solid var(--stroke); border-radius:24px; background:var(--white); box-shadow:0 18px 45px rgba(0,0,0,.15); }
         .qr-frame { position:relative; display:grid; place-items:center; width:min(100%,390px); aspect-ratio:1; margin:0 auto 20px; padding:22px; border:7px solid var(--black); border-radius:56px; background:var(--white); }
         .qr-frame::before { content:""; position:absolute; inset:11px; border:7px solid var(--yellow); border-radius:42px; pointer-events:none; }
+        .frame-cut { position:absolute; z-index:2; width:12px; height:24px; background:var(--white); pointer-events:none; }
+        .frame-cut.left-top { left:-8px; top:18%; }
+        .frame-cut.right-top { right:-8px; top:18%; }
+        .frame-cut.right-bottom { right:-8px; top:73%; }
         .qr { position:relative; z-index:1; width:100%; }
         .qr canvas, .qr svg { display:block; width:100% !important; height:auto !important; }
         h2 { margin:0; font-size:20px; }
@@ -75,7 +79,12 @@ function e(string $value): string
         <?php foreach ($profiles as $index => $profile): ?>
             <?php $url = 'https://personnel.fidest.ci/' . $profile['folder'] . '/'; ?>
             <article class="card">
-                <div class="qr-frame"><div class="qr" id="qr-<?= $index ?>" aria-label="QR code de <?= e($profile['name']) ?>"></div></div>
+                <div class="qr-frame">
+                    <span class="frame-cut left-top" aria-hidden="true"></span>
+                    <span class="frame-cut right-top" aria-hidden="true"></span>
+                    <span class="frame-cut right-bottom" aria-hidden="true"></span>
+                    <div class="qr" id="qr-<?= $index ?>" aria-label="QR code de <?= e($profile['name']) ?>"></div>
+                </div>
                 <h2><?= e($profile['name']) ?></h2>
                 <p class="role"><?= e($profile['role']) ?></p>
                 <a class="url" href="<?= e($url) ?>" target="_blank" rel="noopener noreferrer"><?= e($url) ?></a>
@@ -102,10 +111,10 @@ function e(string $value): string
             type: 'canvas',
             data: profile.url,
             image: 'ceo/assets/img/logo_banamur.jpg',
-            margin: 42,
-            qrOptions: { errorCorrectionLevel: 'H' },
-            imageOptions: { crossOrigin: 'anonymous', margin: 10, imageSize: .25, hideBackgroundDots: true },
-            dotsOptions: { color: '#000000', type: 'dots' },
+            margin: 76,
+            qrOptions: { errorCorrectionLevel: 'Q' },
+            imageOptions: { crossOrigin: 'anonymous', margin: 8, imageSize: .16, hideBackgroundDots: true },
+            dotsOptions: { color: '#000000', type: 'rounded' },
             backgroundOptions: { color: '#ffffff' },
             cornersSquareOptions: { color: '#ffcc20', type: 'extra-rounded' },
             cornersDotOptions: { color: '#000000', type: 'extra-rounded' }
@@ -116,8 +125,47 @@ function e(string $value): string
     });
 
     document.querySelectorAll('.download').forEach((button) => {
-        button.addEventListener('click', () => {
-            qrCodes[Number(button.dataset.qr)].download({ name: button.dataset.file, extension: 'png' });
+        button.addEventListener('click', async () => {
+            const index = Number(button.dataset.qr);
+            const source = document.querySelector(`#qr-${index} canvas`);
+            if (!source) return;
+
+            const size = 820;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const context = canvas.getContext('2d');
+
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, size, size);
+
+            const roundedRectangle = (x, y, width, height, radius) => {
+                context.beginPath();
+                context.roundRect(x, y, width, height, radius);
+            };
+
+            context.strokeStyle = '#000000';
+            context.lineWidth = 14;
+            roundedRectangle(20, 20, 780, 780, 88);
+            context.stroke();
+
+            context.strokeStyle = '#ffcc20';
+            context.lineWidth = 14;
+            roundedRectangle(47, 47, 726, 726, 66);
+            context.stroke();
+
+            context.fillStyle = '#ffffff';
+            const cutHeight = 48;
+            context.fillRect(7, size * .18, 28, cutHeight);
+            context.fillRect(size - 35, size * .18, 28, cutHeight);
+            context.fillRect(size - 35, size * .73, 28, cutHeight);
+
+            context.drawImage(source, 70, 70, 680, 680);
+
+            const link = document.createElement('a');
+            link.download = `${button.dataset.file}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
         });
     });
 </script>

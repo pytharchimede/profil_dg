@@ -96,7 +96,7 @@ function e(string $value): string
             <h1>Notre annuaire professionnel</h1>
             <p class="lead">Découvrez les profils et les coordonnées des collaborateurs de BANAMUR et FIDEST.</p>
         </div>
-        <div class="hero-art" aria-hidden="true"><span class="hero-mark">B&F</span></div>
+        <div class="hero-art" aria-hidden="true"><span class="hero-mark">B&amp;F</span></div>
     </section>
 
     <div class="toolbar">
