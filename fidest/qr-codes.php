@@ -1,6 +1,7 @@
 <?php
-
-declare(strict_types=1);
+$_GET['brand'] = 'fidest';
+require dirname(__DIR__) . '/qr-directory.php';
+exit;
 
 $profiles = [
     [

@@ -1,4 +1,5 @@
 <?php
+$_GET['brand'] = 'fidest'; $_GET['slug'] = 'ceo'; require dirname(__DIR__, 2) . '/public-profile.php'; exit;
 $profile = [
     'name' => 'Paul-Alex BRAUD',
     'initials' => 'PB',
